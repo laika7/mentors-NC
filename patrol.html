@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Сбор патруля</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background-color: #2b323b;
+            position: relative;
+            overflow-x: auto;
+            overflow-y: auto;
+            font-family: 'Bookman Old Style', 'Times New Roman', serif;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            overflow-x: auto;
+            overflow-y: auto;
+            z-index: 1;
+            display: flex;
+            flex-direction: row;
+        }
+
+        .chat-column {
+            flex: 0 0 450px;
+            background-color: rgba(36, 36, 36, 0.95);
+            border-right: 4px solid #707580;
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 100px);
+            margin-top: 70px;
+            margin-bottom: 30px;
+            z-index: 3;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.5);
+        }
+
+        .chat-header {
+            background: rgba(43, 50, 59, 0.95);
+            color: #d3dce8;
+            padding: 15px;
+            border-bottom: 2px solid #707580;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 1.3rem;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background-color: rgba(30, 37, 43, 0.95);
+        }
+
+        .chat-message {
+            color: #d3dce8;
+            font-size: 14px;
+            line-height: 1.4;
+            word-break: break-word;
+            border-bottom: 1px solid #70758050;
+            padding-bottom: 4px;
+        }
+
+        .chat-message.pupil-message {
+            font-size: 19px;
+        }
+
+        .chat-input-area {
+            display: flex;
+            padding: 10px;
+            background: rgba(43, 50, 59, 0.95);
+            border-top: 2px solid #707580;
+            gap: 8px;
+        }
+        .chat-input-area input {
+            flex: 1;
+            background: rgba(30, 37, 43, 0.95);
+            border: 2px solid #707580;
+            border-radius: 20px;
+            padding: 10px 15px;
+            color: #d3dce8;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 17px;
+            outline: none;
+        }
+        .chat-input-area input:focus {
+            border-color: #d3dce8;
+        }
+        .chat-input-area input::placeholder {
+            color: #707580;
+            font-style: italic;
+        }
+        .chat-input-area button {
+            background: #2b323b;
+            color: #d3dce8;
+            border: 2px solid #707580;
+            border-radius: 20px;
+            padding: 0 20px;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .chat-input-area button:hover:not(:disabled) {
+            background: #707580;
+            color: #2b323b;
+        }
+        .chat-input-area button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .game-column {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .location-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            filter: blur(3px) brightness(0.7);
+            z-index: 1;
+        }
+
+        .game-field-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(43, 50, 59, 0.3);
+            z-index: 2;
+        }
+
+        .game-field-wrapper {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .game-field {
+            background: rgba(0, 0, 0, 0.6);
+            border: 4px solid #707580;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .location-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .location-name {
+            color: #d3dce8;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 2rem;
+            text-align: center;
+            text-shadow: 2px 2px 0 #2b323b;
+        }
+
+        .timer-display {
+            background: #2b323b;
+            color: #d3dce8;
+            border: 2px solid #707580;
+            border-radius: 20px;
+            padding: 5px 20px;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+        }
+
+        .field-table {
+            border-collapse: collapse;
+            margin: 0 auto;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .field-table td {
+            width: 100px;
+            height: 150px;
+            padding: 0;
+            margin: 0;
+            border: none;
+            position: relative;
+            vertical-align: top;
+        }
+
+        .cage_items {
+            width: 100px;
+            height: 150px;
+            position: relative;
+        }
+
+        .move_parent {
+            display: block;
+            position: relative;
+            width: 100px;
+            height: 150px;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .move_name {
+            display: block;
+            position: absolute;
+            font-size: 11px;
+            bottom: 43px;
+            left: 4px;
+            width: 92px;
+            text-align: center;
+            background-color: RGBA(255, 255, 255, 0.5);
+            border-radius: 10px;
+            padding: 0 3px 1px 3px;
+            margin: 0;
+            word-break: break-word;
+            box-sizing: border-box;
+            color: #2b323b;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .cat-container {
+            width: 100px;
+            height: 150px;
+            position: relative;
+            z-index: 15;
+        }
+
+        .cat-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: contain;
+            background-position: center bottom;
+            background-repeat: no-repeat;
+            pointer-events: none;
+        }
+
+        .copyright {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            color: rgba(211, 220, 232, 0.2);
+            font-family: 'Bookman Old Style', serif;
+            font-size: 0.65rem;
+            letter-spacing: 0.5px;
+            z-index: 100;
+            pointer-events: none;
+            background: transparent;
+            text-shadow: none;
+        }
+
+        .settings-button {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            width: 36px;
+            height: 36px;
+            background: #2b323b;
+            color: #d3dce8;
+            border: 1.5px solid #707580;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            opacity: 0.7;
+            z-index: 101;
+        }
+
+        .settings-button:hover {
+            background: #707580;
+            color: #2b323b;
+            border-color: #d3dce8;
+            opacity: 1;
+        }
+
+        .back-button {
+            position: fixed;
+            top: 70px;
+            right: 15px;
+            width: 36px;
+            height: 36px;
+            background: #2b323b;
+            color: #d3dce8;
+            border: 1.5px solid #707580;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            opacity: 0.7;
+            z-index: 101;
+            text-decoration: none;
+        }
+
+        .back-button:hover {
+            background: #707580;
+            color: #2b323b;
+            border-color: #d3dce8;
+            opacity: 1;
+        }
+
+        .settings-panel {
+            position: fixed;
+            top: 60px;
+            right: 15px;
+            width: 280px;
+            background: #2b323b;
+            border: 2px solid #707580;
+            border-radius: 8px;
+            padding: 20px;
+            z-index: 102;
+            display: none;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        .settings-panel.visible {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .setting-item {
+            margin-bottom: 20px;
+        }
+
+        .setting-item label {
+            display: block;
+            color: #d3dce8;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .setting-item input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #707580;
+            border-radius: 2px;
+            -webkit-appearance: none;
+        }
+
+        .setting-item input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #d3dce8;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid #707580;
+        }
+
+        .track-select {
+            width: 100%;
+            padding: 8px;
+            background: #1e252b;
+            color: #d3dce8;
+            border: 2px solid #707580;
+            border-radius: 4px;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .track-select option {
+            background: #2b323b;
+            color: #d3dce8;
+        }
+
+        .current-track {
+            color: #a7b3c3;
+            font-size: 0.8rem;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        .dialog-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: #2b323b;
+            border-top: 4px solid #707580;
+            padding: 20px 40px 20px 120px;
+            color: #d3dce8;
+            font-size: 1.2rem;
+            z-index: 1000;
+            transform: translateY(100%);
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 -10px 20px rgba(0,0,0,0.5);
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .dialog-panel.active {
+            transform: translateY(0);
+        }
+
+        .dialog-panel::before {
+            content: '';
+            position: absolute;
+            left: 40px;
+            top: 20px;
+            bottom: 20px;
+            width: 4px;
+            background: linear-gradient(to bottom, #d3dce8, #707580);
+            border-radius: 2px;
+        }
+
+        .speaker-name {
+            font-family: Impact, 'Arial Black', sans-serif;
+            color: #cad0de;
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: opacity 0.5s ease 0.3s, transform 0.5s ease 0.3s;
+        }
+
+        .dialog-panel.active .speaker-name {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .dialog-text {
+            line-height: 1.6;
+            min-height: 60px;
+        }
+
+        .dialog-text i {
+            color: #a7b3c3;
+        }
+
+        .dialog-hint {
+            align-self: flex-end;
+            color: #707580;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            animation: pulse 1.5s infinite;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .dialog-panel.active .dialog-hint {
+            opacity: 1;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .message-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #d3dce8;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 3rem;
+            text-shadow: 4px 4px 0 #2b323b, 8px 8px 0 rgba(0,0,0,0.5);
+            letter-spacing: 4px;
+            text-align: center;
+            z-index: 1001;
+            background: rgba(43, 50, 59, 0.8);
+            padding: 40px 80px;
+            border: 4px solid #707580;
+            border-radius: 8px;
+            display: none;
+            flex-direction: column;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .message-overlay.visible {
+            display: flex;
+        }
+
+        .try-again-button {
+            background: #2b323b;
+            color: #d3dce8;
+            border: 4px solid #cad0de;
+            padding: 15px 40px;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 0 #000000;
+            letter-spacing: 2px;
+        }
+
+        .try-again-button:hover {
+            background: #707580;
+            transform: translateY(-4px);
+            box-shadow: 0 12px 0 #000000;
+        }
+
+        .distribution-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #2b323b;
+            border: 4px solid #707580;
+            border-radius: 8px;
+            padding: 25px;
+            z-index: 200;
+            color: #d3dce8;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+            min-width: 600px;
+            max-width: 90vw;
+            max-height: 80vh;
+            overflow-y: auto;
+            display: none;
+        }
+        .distribution-panel.visible {
+            display: block;
+        }
+        .distribution-panel h3 {
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #d3dce8;
+        }
+        .route-distribution {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #707580;
+            background: rgba(112,117,128,0.2);
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .route-distribution h4 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #d3dce8;
+        }
+        .role-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .role-row label {
+            width: 100px;
+            font-weight: bold;
+            color: #a7b3c3;
+        }
+        .role-row input {
+            flex: 1;
+            min-width: 200px;
+            background: #1e252b;
+            border: 2px solid #707580;
+            border-radius: 20px;
+            padding: 8px 12px;
+            color: #d3dce8;
+            font-family: 'Bookman Old Style', serif;
+            outline: none;
+        }
+        .add-route-btn {
+            background: #2b323b;
+            color: #d3dce8;
+            border: 2px solid #707580;
+            border-radius: 20px;
+            padding: 8px 20px;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 10px;
+            display: block;
+            width: 100%;
+        }
+        .add-route-btn:hover {
+            background: #707580;
+            color: #2b323b;
+        }
+        .remove-route-btn {
+            background: #8b3a3a;
+            color: #d3dce8;
+            border: none;
+            border-radius: 20px;
+            padding: 5px 15px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        .remove-route-btn:hover {
+            background: #a55252;
+        }
+        .distribute-btn {
+            background: #2b323b;
+            color: #d3dce8;
+            border: 4px solid #cad0de;
+            padding: 15px 40px;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 0 #000000;
+            letter-spacing: 2px;
+            display: block;
+            margin: 20px auto 0;
+        }
+        .distribute-btn:hover {
+            background: #707580;
+            transform: translateY(-4px);
+            box-shadow: 0 12px 0 #000000;
+        }
+        .note-text {
+            font-size: 0.8rem;
+            color: #a7b3c3;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        .notification-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(43, 50, 59, 0.95);
+            border: 1px solid #6a6a6a;
+            border-radius: 8px;
+            padding: 12px 24px;
+            color: #d3dce8;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 1rem;
+            text-align: center;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            pointer-events: none;
+            backdrop-filter: blur(4px);
+        }
+
+        .notification-toast.show {
+            opacity: 1;
+        }
+
+        .time-selection-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #2b323b;
+            border: 4px solid #707580;
+            border-radius: 8px;
+            padding: 30px;
+            z-index: 300;
+            color: #d3dce8;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+            min-width: 400px;
+            max-width: 90vw;
+            text-align: center;
+            display: none;
+        }
+
+        .time-selection-panel.visible {
+            display: block;
+        }
+
+        .time-selection-panel h3 {
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 1.6rem;
+            margin-bottom: 25px;
+            color: #d3dce8;
+            letter-spacing: 1px;
+        }
+
+        .time-option {
+            display: block;
+            width: 100%;
+            background: #1e252b;
+            color: #d3dce8;
+            border: 3px solid #707580;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin-bottom: 12px;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .time-option:hover {
+            background: #707580;
+            color: #2b323b;
+            border-color: #d3dce8;
+        }
+
+        .time-option .time-sub {
+            display: block;
+            font-size: 0.85rem;
+            color: #a7b3c3;
+            margin-top: 4px;
+            font-style: italic;
+        }
+
+        .time-option:hover .time-sub {
+            color: #2b323b;
+        }
+
+        .skip-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #2b323b;
+            color: #d3dce8;
+            border: 2px solid #707580;
+            border-radius: 20px;
+            padding: 10px 20px;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 0.95rem;
+            cursor: pointer;
+            z-index: 150;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            display: none;
+        }
+
+        .skip-button:hover {
+            background: #707580;
+            color: #2b323b;
+        }
+
+        .skip-button.visible {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            #game-container {
+                flex-direction: column;
+            }
+            .chat-column {
+                flex: 0 0 auto;
+                width: 100%;
+                height: 300px;
+                margin-top: 50px;
+                margin-bottom: 10px;
+                border-right: none;
+                border-bottom: 4px solid #707580;
+            }
+            .game-column {
+                height: calc(100vh - 350px);
+            }
+            .field-table td {
+                width: 80px;
+                height: 120px;
+            }
+            .distribution-panel {
+                min-width: 300px;
+            }
+            .time-selection-panel {
+                min-width: 280px;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div class="chat-column">
+            <div class="chat-header">Чат</div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="..." readonly>
+                <button id="sendChatBtn" disabled>OK</button>
+            </div>
+        </div>
+
+        <div class="game-column">
+            <div class="location-bg" id="locationBg" style="background-image: url('https://pic.maxiol.com/images2/1773163035.784318299.89000.jpg');"></div>
+            <div class="game-field-overlay"></div>
+            <div class="game-field-wrapper">
+                <div class="game-field">
+                    <div class="location-header">
+                        <div class="location-name" id="locationName">Перевал</div>
+                        <div class="timer-display" id="timerDisplay">00:00</div>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="field-table" id="fieldTable" style="background-image: url('https://pic.maxiol.com/images2/1773163035.784318299.89000.jpg');"></table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="time-selection-panel" id="timeSelectionPanel">
+        <h3>Выбери время патруля</h3>
+        <button class="time-option" data-time="12:00">
+            12:00 МСК
+        </button>
+        <button class="time-option" data-time="17:00">
+            17:00 МСК
+        </button>
+        <button class="time-option" data-time="20:00/22:00">
+            20:00 / 22:00 МСК
+        </button>
+    </div>
+
+    <div class="distribution-panel" id="distributionPanel">
+        <h3>Распределение</h3>
+        <div id="routesContainer"></div>
+        <button class="distribute-btn" id="submitDistribution">Распределить</button>
+    </div>
+
+    <div class="copyright">ⓒ Волчий Вой</div>
+    
+    <button class="settings-button" id="settingsButton">⚙</button>
+    <a href="simulators.html" class="back-button">←</a>
+    
+    <div class="settings-panel" id="settingsPanel">
+        <div class="setting-item">
+            <label>Фоновая музыка</label>
+            <input type="range" id="musicVolume" min="0" max="1" step="0.01" value="1">
+        </div>
+        <div class="setting-item">
+            <label>Звук печатания</label>
+            <input type="range" id="typingVolume" min="0" max="1" step="0.01" value="1">
+        </div>
+        <div class="setting-item">
+            <label>Сменить музыку</label>
+            <select class="track-select" id="trackSelect">
+                <option value="0">Музыка 1</option>
+                <option value="1">Музыка 2</option>
+                <option value="2">Музыка 3</option>
+                <option value="3">Музыка 4</option>
+                <option value="4">Музыка 5</option>
+                <option value="5">Музыка 6</option>
+                <option value="6">Музыка 7</option>
+            </select>
+            <div class="current-track" id="currentTrackDisplay">Сейчас играет: Музыка 1</div>
+        </div>
+    </div>
+    
+    <div class="dialog-panel" id="dialogPanel">
+        <div class="speaker-name" id="speakerName">Волчий Вой</div>
+        <div class="dialog-text" id="dialogText"></div>
+        <div class="dialog-hint" id="dialogHint">▼</div>
+    </div>
+    
+    <div class="message-overlay" id="messageOverlay">
+        <div id="messageText"></div>
+        <button class="try-again-button" id="tryAgainBtn">ПОПРОБОВАТЬ СНОВА</button>
+    </div>
+
+    <div class="notification-toast" id="notificationToast"></div>
+
+    <button class="skip-button" id="skipButton">Пропустить до распределения</button>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+    <script>
+        (function() {
+            let soundEnabled = localStorage.getItem('northSoundEnabled') !== 'false';
+            let typingSoundEnabled = localStorage.getItem('northTypingSoundEnabled') !== 'false';
+            
+            const savedTrackIndex = localStorage.getItem('northTrackIndex');
+            let currentTrackIndex = savedTrackIndex ? parseInt(savedTrackIndex) : 0;
+            const savedTrackTime = localStorage.getItem('northTrackTime');
+            const savedTrackTimeNum = savedTrackTime ? parseFloat(savedTrackTime) : 0;
+        
+            const tracks = ['assets/music1.mp3', 'assets/music2.mp3', 'assets/music3.mp3', 'assets/music4.mp3', 'assets/music5.mp3', 'assets/music6.mp3', 'assets/music7.mp3'];
+            const trackNames = ['Музыка 1', 'Музыка 2', 'Музыка 3', 'Музыка 4', 'Музыка 5', 'Музыка 6', 'Музыка 7'];
+        
+            const backgroundMusic = new Audio();
+            backgroundMusic.src = tracks[currentTrackIndex];
+            const typingSound = new Audio();
+            typingSound.src = 'assets/typing.mp3';
+            typingSound.volume = localStorage.getItem('northTypingVolume') ? parseFloat(localStorage.getItem('northTypingVolume')) : 1;
+            const clickSound = new Audio();
+            clickSound.src = 'assets/click.mp3';
+            clickSound.volume = localStorage.getItem('northClickVolume') ? parseFloat(localStorage.getItem('northClickVolume')) : 0.5;
+            backgroundMusic.loop = false;
+        
+            const settingsButton = document.getElementById('settingsButton');
+            const settingsPanel = document.getElementById('settingsPanel');
+            const musicVolumeSlider = document.getElementById('musicVolume');
+            const typingVolumeSlider = document.getElementById('typingVolume');
+            const trackSelect = document.getElementById('trackSelect');
+            const currentTrackDisplay = document.getElementById('currentTrackDisplay');
+        
+            function playClickSound() {
+                if (soundEnabled) {
+                    clickSound.currentTime = 0;
+                    clickSound.play().catch(e => console.log('Звук клика не может быть воспроизведен:', e));
+                }
+            }
+        
+            settingsButton.addEventListener('click', (e) => {
+                e.stopPropagation();
+                playClickSound();
+                settingsPanel.classList.toggle('visible');
+            });
+        
+            document.addEventListener('click', (e) => {
+                if (!settingsPanel.contains(e.target) && !settingsButton.contains(e.target)) {
+                    settingsPanel.classList.remove('visible');
+                }
+            });
+        
+            musicVolumeSlider.addEventListener('input', (e) => {
+                backgroundMusic.volume = e.target.value;
+                localStorage.setItem('northMusicVolume', e.target.value);
+            });
+        
+            typingVolumeSlider.addEventListener('input', (e) => {
+                typingSound.volume = e.target.value;
+                localStorage.setItem('northTypingVolume', e.target.value);
+            });
+        
+            trackSelect.addEventListener('change', (e) => {
+                const wasPlaying = soundEnabled && !backgroundMusic.paused;
+                if (wasPlaying) backgroundMusic.pause();
+                currentTrackIndex = parseInt(e.target.value);
+                backgroundMusic.src = tracks[currentTrackIndex];
+                currentTrackDisplay.textContent = `Сейчас: ${trackNames[currentTrackIndex]}`;
+                if (wasPlaying) backgroundMusic.play().catch(e => console.log('Аудио не может быть воспроизведено:', e));
+                localStorage.setItem('northTrackIndex', currentTrackIndex);
+            });
+        
+            musicVolumeSlider.value = localStorage.getItem('northMusicVolume') || 1;
+            typingVolumeSlider.value = localStorage.getItem('northTypingVolume') || 1;
+            backgroundMusic.volume = musicVolumeSlider.value;
+            typingSound.volume = typingVolumeSlider.value;
+            trackSelect.value = currentTrackIndex;
+            currentTrackDisplay.textContent = `Сейчас: ${trackNames[currentTrackIndex]}`;
+        
+            function playCurrentTrack() {
+                if (savedTrackTimeNum > 0 && savedTrackTimeNum < backgroundMusic.duration) {
+                    backgroundMusic.currentTime = savedTrackTimeNum;
+                }
+                backgroundMusic.play().catch(e => console.log('Аудио не может быть воспроизведено:', e));
+            }
+        
+            function saveTrackState() {
+                localStorage.setItem('northTrackIndex', currentTrackIndex);
+                localStorage.setItem('northTrackTime', backgroundMusic.currentTime);
+            }
+        
+            function updateSoundUI() {
+                if (soundEnabled) {
+                    playCurrentTrack();
+                } else {
+                    backgroundMusic.pause();
+                    saveTrackState();
+                }
+                localStorage.setItem('northSoundEnabled', soundEnabled);
+            }
+        
+            backgroundMusic.addEventListener('ended', () => {
+                saveTrackState();
+                currentTrackIndex = (currentTrackIndex + 1) % tracks.length;
+                backgroundMusic.src = tracks[currentTrackIndex];
+                trackSelect.value = currentTrackIndex;
+                currentTrackDisplay.textContent = `Сейчас: ${trackNames[currentTrackIndex]}`;
+                if (soundEnabled) backgroundMusic.play().catch(e => console.log('Аудио не может быть воспроизведено:', e));
+                saveTrackState();
+            });
+        
+            window.addEventListener('beforeunload', () => saveTrackState());
+            window.addEventListener('load', () => {
+                if (savedTrackTimeNum > 0 && savedTrackTimeNum < backgroundMusic.duration) {
+                    backgroundMusic.currentTime = savedTrackTimeNum;
+                }
+                updateSoundUI();
+            });
+            updateSoundUI();
+
+            const PUPIL_NAME = localStorage.getItem('northUserName') || 'Вы';
+
+            const ALL_CATS = [
+                { name: 'Окутанная Розовым' }, { name: 'Храпун' }, { name: 'Чернь Полуночи' }, { name: 'Роскошь' },
+                { name: 'Пламелапушка' }, { name: 'Укус Рыси' }, { name: 'Выжига' }, { name: 'Полуночь' },
+                { name: 'Грань Света' }, { name: 'Солнечнопляска' }, { name: 'Метель' }, { name: 'Вещие Грёзы' }, { name: 'Внешний Цвет' }, 
+                { name: 'Сырая Няша' }
+            ];
+
+            const characters = [
+                { row: 1, col: 0, name: 'Окутанная Розовым', image: 'https://pic.maxiol.com/images2/1773904027.1567825077.roz.png' },
+                { row: 0, col: 3, name: 'Храпун', image: 'https://pic.maxiol.com/images2/1774423974.784317019.hrip.png' },
+                { row: 0, col: 1, name: 'Чернь Полуночи', image: 'https://pic.maxiol.com/images2/1774425443.784317019.cherni.png' },
+                { row: 2, col: 8, name: 'Роскошь', image: 'https://pic.maxiol.com/images2/1774465040.784317019.krasot.png' },
+                { row: 2, col: 7, name: 'Пламелапушка', image: 'https://pic.maxiol.com/images2/1774424133.784317019.plamel.png' },
+                { row: 5, col: 9, name: 'Укус Рыси', image: 'https://pic.maxiol.com/images2/1774423332.784317019.ukus.png' },
+                { row: 0, col: 6, name: 'Выжига', image: 'https://pic.maxiol.com/images2/1774423891.784317019.vyzh.png' },
+                { row: 0, col: 7, name: 'Полуночь', image: 'https://pic.maxiol.com/images2/1774423947.784317019.polun.png' },
+                { row: 4, col: 7, name: 'Грань Света', image: 'https://pic.maxiol.com/images2/1774424024.784317019.gran.png' },
+                { row: 1, col: 4, name: 'Солнечнопляска', image: 'https://pic.maxiol.com/images2/1774424047.784317019.solnechnopl.png' },
+                { row: 4, col: 0, name: 'Метель', image: 'https://pic.maxiol.com/images2/1774424402.784317019.metel.png' },
+                { row: 3, col: 5, name: 'Вещие Грёзы', image: 'https://pic.maxiol.com/images2/1774424610.784317019.grezy.png' },
+                { row: 4, col: 4, name: 'Внешний Цвет', image: 'https://pic.maxiol.com/images2/1774424827.784317019.cvet.png' },
+                { row: 3, col: 0, name: 'Сырая Няша', image: 'https://pic.maxiol.com/images2/1774425947.784317019.nyasha.png' },
+            ];
+
+            const RESPONSE_PHRASES = {
+                hunter: ['Я'],
+                notLeader: ['Я нв', 'Я не вести', 'Я, нв', 'Я, не вести']
+            };
+
+            const transitions = [
+                { row: 0, col: 4, nextLocation: 'крутой подъём', name: 'Крутой подъём' },
+                { row: 5, col: 0, nextLocation: 'ельник', name: 'Ельник' },
+                { row: 3, col: 7, name: 'Склад под снегом' },
+                { row: 2, col: 0, name: 'Прочная ниша' },
+                { row: 5, col: 4, name: 'Величавый склон' },
+                { row: 5, col: 8, name: 'Грязное место' }
+            ];
+
+            const INSTRUCT_MESSAGES = {
+                '12:00': [
+                    "Перед тем, как отправиться в патруль, ознакомьтесь с инструктажем.",
+                    "Присоединиться к патрулю можно только при наличии мест в нём и соответствии требованиям, при этом должна быть пройдена половина и менее маршрута. Патруль передвигается строго по команде ведущего.",
+                    "В 12:00 заспавнятся ресурсы, патруль обязуется доставить их в целости и сохранности в Прочную нишу. Не забывайте придерживаться правил поведения в Прочной нише — запрещены задержки, прыжки на кучи и посещение Шепчущих покоев с Каменным карнизом.",
+                    "На 10 клетке 3 ряда Морозного яра располагается куча пловцов, участникам необходимо собрать содержимое по мере возможностей патруля и отнести ресурсы в Прочную нишу.",
+                    "В рамках патруля разрешено смешивать костоправы по рецепту: 2 крепкие ветки + 1 плотная водоросль.",
+                    "Собирающий и/или ведущий патруль обязаны убедиться, что куча в Прочной нише накрыта камнем. Если открыта, то разрешается зайти и исправить."
+                ],
+                '17:00': [
+                    "Перед тем, как отправиться в патруль, ознакомьтесь с инструктажем.",
+                    "Присоединиться к патрулю можно только при наличии мест в нём и соответствии требованиям, при этом должна быть пройдена половина и менее маршрута. Патруль передвигается строго по команде ведущего.",
+                    "В 17:00 заспавнится мох, патруль обязуется доставить его в Прочную нишу (обычный) и Склад под снегом (водный наполненный). Если у игрока оба вида мха, то сначала он относит обычный и только потом водный.",
+                    "На 10 клетке 3 ряда Морозного яра располагается куча пловцов, участникам патруля при наличии свободных мест необходимо собрать предметы с этой кучи.",
+                    "В рамках патруля разрешено смешивать костоправы по рецепту: 2 крепкие ветки + 1 плотная водоросль.",
+                    "Ресурсы должны быть доставлены в целости и сохранности. Не забывайте придерживаться правил поведения в Прочной нише — запрещены задержки, прыжки на кучи и посещение Шепчущих покоев с Каменным карнизом.",
+                    "Собирающий и/или ведущий патруль обязаны убедиться, что куча в Прочной нише накрыта камнем. Если открыта, то разрешается зайти и исправить."
+                ],
+                '20:00/22:00': [
+                    "Перед тем, как отправиться в патруль, ознакомьтесь с инструктажем.",
+                    "Присоединиться к патрулю можно только при наличии мест в нём и соответствии требованиям, при этом должна быть пройдена половина и менее маршрута. Патруль передвигается строго по команде ведущего.",
+                    "На 10 клетке 3 ряда Морозного яра располагается куча пловцов, участникам необходимо собрать содержимое по мере возможностей патруля и отнести ресурсы в Прочную нишу.",
+                    "В рамках патруля разрешено смешивать костоправы по рецепту: 2 крепкие ветки + 1 плотная водоросль.",
+                    "Собирающий и/или ведущий патруль обязаны убедиться, что куча в Прочной нише накрыта камнем. Если открыта, то разрешается зайти и исправить."
+                ]
+            };
+
+            let selectedTime = null;
+            let timerInterval = null;
+            let timerSeconds = 0;
+            let gameActive = true;
+            let initialDialogDone = false;
+            let instructTriggered = false;
+            let instructSentCount = 0;
+            let distributionReady = false;
+            let distributionShown = false;
+            let finalMessages = [];
+            let finalMsgIndex = 0;
+            
+            let respondedCats = [];
+            let expectedCatsCount = 0;
+            let catsRespondedCount = 0;
+            let routesData = [];
+
+            let isPrinting = false;
+            let printTimer = null;
+            let dialogActive = false;
+            let meetingDialogTexts = [];
+            let meetingDialogIndex = 0;
+
+            const chatMessages = document.getElementById('chatMessages');
+            const chatInput = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('sendChatBtn');
+            const timerDisplay = document.getElementById('timerDisplay');
+            const distributionPanel = document.getElementById('distributionPanel');
+            const routesContainer = document.getElementById('routesContainer');
+            const messageOverlay = document.getElementById('messageOverlay');
+            const messageText = document.getElementById('messageText');
+            const tryAgainBtn = document.getElementById('tryAgainBtn');
+            const dialogPanel = document.getElementById('dialogPanel');
+            const speakerName = document.getElementById('speakerName');
+            const dialogText = document.getElementById('dialogText');
+            const fieldTable = document.getElementById('fieldTable');
+            const timeSelectionPanel = document.getElementById('timeSelectionPanel');
+            const skipButton = document.getElementById('skipButton');
+
+            function addChatMessage(text, sender = null) {
+                const msgDiv = document.createElement('div');
+                if (sender === PUPIL_NAME) {
+                    msgDiv.className = 'chat-message pupil-message';
+                } else {
+                    msgDiv.className = 'chat-message';
+                }
+                if (sender) {
+                    msgDiv.textContent = text + ' - ' + sender;
+                } else {
+                    msgDiv.textContent = text;
+                }
+                chatMessages.insertBefore(msgDiv, chatMessages.firstChild);
+            }
+
+            function setInputState(placeholder, enabled = false, value = '') {
+                chatInput.placeholder = placeholder;
+                chatInput.value = value;
+                sendBtn.disabled = !enabled;
+            }
+
+            function printDialog(text, isItalic, callback) {
+                if (printTimer) clearTimeout(printTimer);
+                let index = 0;
+                dialogText.innerHTML = '';
+                isPrinting = true;
+                dialogActive = true;
+                dialogPanel.classList.add('active');
+                
+                function type() {
+                    if (index < text.length) {
+                        if (isItalic) {
+                            dialogText.innerHTML = '<i>' + text.substring(0, index + 1) + '</i>';
+                        } else {
+                            dialogText.innerHTML = text.substring(0, index + 1);
+                        }
+                        index++;
+                        if (typingSoundEnabled && typingSound.volume > 0) {
+                            typingSound.currentTime = 0;
+                            typingSound.play().catch(e => {});
+                        }
+                        printTimer = setTimeout(type, 30);
+                    } else {
+                        isPrinting = false;
+                        printTimer = null;
+                        if (callback) callback();
+                    }
+                }
+                type();
+            }
+
+            function startDialog(dialogList) {
+                meetingDialogTexts = dialogList;
+                meetingDialogIndex = 0;
+                printDialog(meetingDialogTexts[0].text, meetingDialogTexts[0].isItalic, () => {});
+            }
+
+            function showHintDialog(text) {
+                startDialog([
+                    { text: text, isItalic: false }
+                ]);
+            }
+
+            function generateFreeSlots() {
+                const main = Math.floor(Math.random() * 3) + 2;
+                const extra = Math.floor(Math.random() * 2) + 3;
+                return `${main}+${extra}`;
+            }
+
+            function parseSlots(slotsStr) {
+                if (!slotsStr) return 0;
+                const parts = slotsStr.split('+').map(Number);
+                if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+                    return parts[0] + parts[1];
+                }
+                return 0;
+            }
+
+            function generateRandomCatResponses() {
+                let catsCount;
+                if (selectedTime === '17:00') {
+                    catsCount = Math.floor(Math.random() * 9) + 4;
+                } else {
+                    catsCount = Math.floor(Math.random() * 10) + 3;
+                }
+                expectedCatsCount = catsCount;
+                catsRespondedCount = 0;
+                
+                const shuffled = [...ALL_CATS].sort(() => Math.random() - 0.5);
+                const selectedCats = shuffled.slice(0, catsCount);
+                let hasHunter = false;
+                const responses = [];
+                
+                selectedCats.forEach((cat, idx) => {
+                    let roleType;
+                    
+                    if (idx === 0 && !hasHunter) {
+                        roleType = 'hunter';
+                        hasHunter = true;
+                    } else {
+                        const typeRand = Math.random();
+                        if (typeRand < 0.6) {
+                            roleType = 'hunter';
+                            hasHunter = true;
+                        } else {
+                            roleType = 'notLeader';
+                        }
+                    }
+                    
+                    const phrases = RESPONSE_PHRASES[roleType];
+                    let randomPhrase = phrases[Math.floor(Math.random() * phrases.length)];
+                    let slots = null;
+                    if (selectedTime === '17:00') {
+                        slots = generateFreeSlots();
+                        randomPhrase = randomPhrase + `, ${slots}`;
+                    }
+                    const delay = Math.random() * 17000 + 3000;
+                    
+                    responses.push({ cat, responseText: randomPhrase, delay, roleType, slots });
+                });
+                
+                if (!hasHunter && responses.length > 0) {
+                    const lastIndex = responses.length - 1;
+                    responses[lastIndex].roleType = 'hunter';
+                    let slots = null;
+                    if (selectedTime === '17:00') {
+                        slots = generateFreeSlots();
+                        responses[lastIndex].slots = slots;
+                        responses[lastIndex].responseText = RESPONSE_PHRASES.hunter[0] + `, ${slots}`;
+                    } else {
+                        responses[lastIndex].responseText = RESPONSE_PHRASES.hunter[0];
+                    }
+                }
+                
+                responses.forEach(({ cat, responseText, delay, roleType, slots }) => {
+                    setTimeout(() => {
+                        if (gameActive && !instructTriggered && !distributionReady) {
+                            addChatMessage(responseText, cat.name);
+                            const catRole = {
+                                name: cat.name,
+                                role: roleType === 'notLeader' ? 'нв' : 'патрульный',
+                                canBeLeader: roleType !== 'notLeader',
+                                slots: slots
+                            };
+                            respondedCats.push(catRole);
+                            catsRespondedCount++;
+                            
+                            if (catsRespondedCount === expectedCatsCount && !instructTriggered && !distributionReady) {
+                                instructTriggered = true;
+                                startDialog([
+                                    { text: 'Не забудь кинуть инструктаж из блога Охраны границ!!', isItalic: false },
+                                    { text: 'Учти, что сообщение с распределением участников отсылается после nn:00, но можно отправить сообщение и чуть позже, если не успеваешь! Ничего страшного не случится.', isItalic: false },
+                                ]);
+                            }
+                        }
+                    }, delay);
+                });
+            }
+
+            function saveRoutesData() {
+                for (let i = 0; i < routesData.length; i++) {
+                    const routeDiv = document.querySelector(`.route-distribution[data-route-idx="${i}"]`);
+                    if (routeDiv) {
+                        routesData[i].leader = routeDiv.querySelector('.route-leader')?.value.trim() || '';
+                        routesData[i].members = routeDiv.querySelector('.route-members')?.value.split(',').map(s => s.trim()).filter(s => s) || [];
+                    }
+                }
+            }
+
+            function renderDistributionPanel() {
+                const hasGeneral = routesData.some(r => r.route === 'Общий маршрут');
+                const hasSplit = routesData.some(r => r.route === 'Нижняя ветка' || r.route === 'Верхняя ветка');
+                
+                let html = '';
+                
+                if (hasSplit) {
+                    const lowerRoute = routesData.find(r => r.route === 'Нижняя ветка');
+                    const upperRoute = routesData.find(r => r.route === 'Верхняя ветка');
+                    const lowerIdx = routesData.indexOf(lowerRoute);
+                    const upperIdx = routesData.indexOf(upperRoute);
+                    
+                    if (lowerRoute) {
+                        html += `
+                            <div class="route-distribution" data-route-idx="${lowerIdx}">
+                                <h4>Нижняя ветка</h4>
+                                <div class="role-row">
+                                    <label>Ведущий:</label>
+                                    <input type="text" class="route-leader" value="${(lowerRoute.leader || '').replace(/"/g, '&quot;')}" placeholder="Имя с большой буквы">
+                                </div>
+                                <div class="role-row">
+                                    <label>Патрульные:</label>
+                                    <input type="text" class="route-members" value="${lowerRoute.members.join(', ').replace(/"/g, '&quot;')}" placeholder="Имена через запятую с большой буквы">
+                                </div>
+                            </div>
+                        `;
+                    }
+                    
+                    if (upperRoute) {
+                        html += `
+                            <div class="route-distribution" data-route-idx="${upperIdx}">
+                                <h4>Верхняя ветка</h4>
+                                <div class="role-row">
+                                    <label>Ведущий:</label>
+                                    <input type="text" class="route-leader" value="${(upperRoute.leader || '').replace(/"/g, '&quot;')}" placeholder="Имя с большой буквы">
+                                </div>
+                                <div class="role-row">
+                                    <label>Патрульные:</label>
+                                    <input type="text" class="route-members" value="${upperRoute.members.join(', ').replace(/"/g, '&quot;')}" placeholder="Имена через запятую с большой буквы">
+                                </div>
+                            </div>
+                        `;
+                    }
+                } else if (hasGeneral) {
+                    const generalRoute = routesData.find(r => r.route === 'Общий маршрут');
+                    const generalIdx = routesData.indexOf(generalRoute);
+                    
+                    html += `
+                        <div class="route-distribution" data-route-idx="${generalIdx}">
+                            <h4>Общий маршрут</h4>
+                            <div class="role-row">
+                                <label>Ведущий:</label>
+                                <input type="text" class="route-leader" value="${(generalRoute.leader || '').replace(/"/g, '&quot;')}" placeholder="Имя с большой буквы">
+                            </div>
+                            <div class="role-row">
+                                <label>Патрульные:</label>
+                                <input type="text" class="route-members" value="${generalRoute.members.join(', ').replace(/"/g, '&quot;')}" placeholder="Имена через запятую с большой буквы">
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="note-text" style="text-align:center; margin-bottom: 15px;">Выбери тип маршрута</div>
+                    `;
+                }
+                
+                if (!hasGeneral && !hasSplit) {
+                    html += `
+                        <button class="add-route-btn" id="addGeneralBtn">Общий маршрут</button>
+                        <button class="add-route-btn" id="addSplitBtn">Нижняя и верхняя ветки</button>
+                    `;
+                }
+                
+                html += `<div class="note-text">* Если ставишь себя, то пиши «Я».</div>`;
+                
+                routesContainer.innerHTML = html;
+            }
+
+            function renderGrid() {
+                let html = '';
+                const rows = 6;
+                const cols = 10;
+                
+                for (let row = 0; row < rows; row++) {
+                    html += '<tr>';
+                    for (let col = 0; col < cols; col++) {
+                        html += '<td><div class="cage_items">';
+                        
+                        if (row === 0 && col === 0) {
+                            html += `<div class="cat-container">
+                                <div class="cat-layer" style="background-image: url('https://e.radikal.host/2026/11/30/imageb73d06121e21e540.png');"></div>
+                            </div>`;
+                        }
+                        const character = characters.find(c => c.row === row && c.col === col);
+                        if (character) {
+                            html += `<div class="other-cat" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;">
+                                <div class="cat-layer" style="background-image: url('${character.image}'); pointer-events: none;"></div>
+                            </div>`;
+                        }
+                        
+                        const transition = transitions.find(t => t.row === row && t.col === col);
+                        if (transition) {
+                            html += `
+                                <span class="move_parent">
+                                    <span class="move_name">${transition.name}</span>
+                                </span>
+                            `;
+                        }
+                        
+                        html += '</div></td>';
+                    }
+                    html += '</tr>';
+                }
+                
+                fieldTable.innerHTML = html;
+            }
+
+            function startInitialDialogs() {
+                gameActive = true;
+                setInputState('...', false);
+                startDialog([
+                    { text: 'Волчий Вой сел рядом с вами и подбадривающе погладил хвостом по спине, видя, что вы волнуетесь перед сбором патруля.', isItalic: true },
+                    { text: 'Всё получится! Я помогу тебе. Итак, я надеюсь, ты помнишь алгоритм сбора патруля из блога? Просто следуй ему.', isItalic: false },
+                    { text: 'Собирай!', isItalic: false }
+                ]);
+            }
+
+            function startTimer() {
+                timerInterval = setInterval(() => {
+                    if (!gameActive) return;
+                    timerSeconds++;
+                    const mins = Math.floor(timerSeconds / 60);
+                    const secs = timerSeconds % 60;
+                    timerDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                }, 1000);
+            }
+
+            function showDistributionPanel() {
+                if (distributionShown || !distributionReady) return;
+                distributionShown = true;
+                renderDistributionPanel();
+                distributionPanel.classList.add('visible');
+            }
+
+            function countRouteMembers(route) {
+                let count = route.members.length;
+                if (route.leader) {
+                    if (route.leader === 'Я' || route.leader.toLowerCase() === 'я') {
+                        count++;
+                    } else {
+                        const leaderCat = respondedCats.find(c => c.name === route.leader);
+                        if (leaderCat) count++;
+                    }
+                }
+                return count;
+            }
+
+            function countRouteSlots(route) {
+                let total = 0;
+                for (let memberName of route.members) {
+                    if (memberName === 'Я' || memberName.toLowerCase() === 'я') {
+                        total += 5;
+                        continue;
+                    }
+                    const cat = respondedCats.find(c => c.name === memberName);
+                    if (cat) total += parseSlots(cat.slots);
+                }
+                if (route.leader) {
+                    if (route.leader === 'Я' || route.leader.toLowerCase() === 'я') {
+                        total += 5;
+                    } else {
+                        const leaderCat = respondedCats.find(c => c.name === route.leader);
+                        if (leaderCat) total += parseSlots(leaderCat.slots);
+                    }
+                }
+                return total;
+            }
+
+            function getTotalHunters() {
+                let total = 0;
+                for (let route of routesData) {
+                    total += countRouteMembers(route);
+                }
+                return total;
+            }
+
+            function validateDistribution() {
+                saveRoutesData();
+                
+                const allNames = [];
+                for (let route of routesData) {
+                    if (route.leader && route.leader !== 'Я' && route.leader.toLowerCase() !== 'я') {
+                        allNames.push(route.leader);
+                    }
+                    allNames.push(...route.members);
+                }
+                
+                const normalNames = allNames.filter(n => n !== 'Я' && n.toLowerCase() !== 'я');
+                const duplicates = normalNames.filter((name, index) => normalNames.indexOf(name) !== index);
+                if (duplicates.length > 0) {
+                    showNotification('Имена дублируются (' + [...new Set(duplicates)].join(', ') + ')');
+                    return false;
+                }
+                
+                const allRespondedNames = respondedCats.map(c => c.name);
+                const allDistributedCats = normalNames;
+                const missingCats = allDistributedCats.filter(name => !allRespondedNames.includes(name));
+                if (missingCats.length > 0) {
+                    showNotification('Котиков, что ты ввёл, нет (' + missingCats.join(', ') + '). Проверь правильность написания и большие буквы.');
+                    return false;
+                }
+                
+                const notDistributed = allRespondedNames.filter(name => !allDistributedCats.includes(name));
+                if (notDistributed.length > 0) {
+                    showNotification('Не все котики распределены: ' + notDistributed.join(', '));
+                    return false;
+                }
+                
+                const totalHunters = getTotalHunters();
+                const is1700 = selectedTime === '17:00';
+                const hasGeneral = routesData.some(r => r.route === 'Общий маршрут');
+                const hasSplit = routesData.some(r => r.route === 'Нижняя ветка' || r.route === 'Верхняя ветка');
+                
+                if (routesData.length === 0) {
+                    showNotification('Выбери маршрут.');
+                    return false;
+                }
+                
+                if (totalHunters <= 2) {
+                    if (hasSplit) {
+                        showNotification('Котиков не хватает! Стоит пойти по общему маршруту.');
+                        return false;
+                    }
+                    if (!hasGeneral) {
+                        showNotification('Котиков не хватает! Стоит пойти по общему маршруту.');
+                        return false;
+                    }
+                }
+                
+                if (totalHunters === 3) {
+                    if (hasGeneral) {
+                        showNotification('Кажется, можно распределить котиков на два маршрута.');
+                        return false;
+                    }
+                    if (!hasSplit) {
+                        showNotification('Кажется, можно распределить котиков на два маршрута.');
+                        return false;
+                    }
+                }
+                
+                if (totalHunters >= 4 && !is1700) {
+                    if (hasGeneral) {
+                        showNotification('При 4 и более участниках патруль делится на две части.');
+                        return false;
+                    }
+                }
+                
+                if (is1700) {
+                    if (totalHunters >= 4 && hasGeneral) {
+                        showNotification('Кажется, можно распределить котиков на два маршрута.');
+                        return false;
+                    }
+                    if (hasSplit) {
+                        const lowerRoute = routesData.find(r => r.route === 'Нижняя ветка');
+                        const upperRoute = routesData.find(r => r.route === 'Верхняя ветка');
+                        let lowerCount = lowerRoute ? countRouteMembers(lowerRoute) : 0;
+                        let upperSlots = upperRoute ? countRouteSlots(upperRoute) : 0;
+                        
+                        if (lowerCount < 4) {
+                            showNotification('В 17:00 в нижней ветке должно быть не меньше 4 котов.');
+                            return false;
+                        }
+                        if (upperSlots < 5) {
+                            showNotification('В 17:00 в верхней ветке должно быть минимум 5 мест.');
+                            return false;
+                        }
+                        if (totalHunters > 9 && lowerCount <= (upperRoute ? countRouteMembers(upperRoute) : 0)) {
+                            showNotification('В 17:00 при большем количестве участников упор стоит делать на нижнюю ветку.');
+                            return false;
+                        }
+                    }
+                }
+                
+                if (hasSplit && !is1700) {
+                    const lowerRoute = routesData.find(r => r.route === 'Нижняя ветка');
+                    const upperRoute = routesData.find(r => r.route === 'Верхняя ветка');
+                    const lowerCount = lowerRoute ? countRouteMembers(lowerRoute) : 0;
+                    const upperCount = upperRoute ? countRouteMembers(upperRoute) : 0;
+                    if (Math.abs(lowerCount - upperCount) > 1) {
+                        showNotification('Ветки должны быть наиболее равными по количеству котов.');
+                        return false;
+                    }
+                }
+                
+                if (hasSplit) {
+                    let playerIsLeader = false;
+                    for (let route of routesData) {
+                        if (route.leader === 'Я' || (route.leader && route.leader.toLowerCase() === 'я')) {
+                            playerIsLeader = true;
+                            break;
+                        }
+                    }
+                    if (!playerIsLeader) {
+                        showNotification('Ты должен быть ведущим на одной из веток.');
+                        return false;
+                    }
+                    for (let route of routesData) {
+                        for (let memberName of route.members) {
+                            if (memberName === 'Я' || memberName.toLowerCase() === 'я') {
+                                showNotification('Ты должен быть ведущим, а не патрульным.');
+                                return false;
+                            }
+                        }
+                    }
+                }
+                
+                for (let route of routesData) {
+                    if (!route.leader) {
+                        showNotification(`Для маршрута «${route.route}» нужно указать ведущего.`);
+                        return false;
+                    }
+                    
+                    if (route.leader && route.leader !== 'Я' && route.leader.toLowerCase() !== 'я') {
+                        const leaderCat = respondedCats.find(c => c.name === route.leader);
+                        if (leaderCat && leaderCat.role === 'нв') {
+                            showNotification(`${route.leader} указал, что не хочет вести.`);
+                            return false;
+                        }
+                    }
+                    
+                    const routeCount = countRouteMembers(route);
+                    if (routeCount < 2) {
+                        showNotification(`На маршруте «${route.route}» должно быть хотя бы 2 котика, включая ведущего.`);
+                        return false;
+                    }
+                }
+                
+                return true;
+            }
+
+            function onDistributionSuccess() {
+                distributionPanel.classList.remove('visible');
+                clearInterval(timerInterval);
+                
+                finalMessages = [];
+                
+                for (let route of routesData) {
+                    let msg = `${route.route}: `;
+                    const members = [...route.members];
+                    if (route.leader) {
+                        if (route.leader === 'Я' || route.leader.toLowerCase() === 'я') {
+                            msg += `Веду я. `;
+                        } else {
+                            msg += `Ведёт ${route.leader}. `;
+                        }
+                    }
+                    if (members.length > 0) {
+                        msg += `${members.join(', ')}.`;
+                    }
+                    finalMessages.push(msg.trim());
+                }
+                
+                finalMsgIndex = 0;
+                setInputState('Отправь распределение', true, finalMessages[0]);
+            }
+
+            function showSuccessOverlay() {
+                gameActive = false;
+                clearInterval(timerInterval);
+                const mins = Math.floor(timerSeconds / 60);
+                const secs = timerSeconds % 60;
+                messageText.innerHTML = `Молодец! Патруль собран за ${mins}:${secs.toString().padStart(2, '0')}. Хочешь собрать ещё раз?`;
+                messageOverlay.classList.add('visible');
+            }
+
+            function skipToDistribution() {
+                if (!initialDialogDone) return;
+                if (distributionReady) return;
+                if (!instructTriggered) return;
+                
+                if (timerInterval) clearInterval(timerInterval);
+                
+                respondedCats = [];
+                catsRespondedCount = 0;
+                expectedCatsCount = 0;
+                
+                let count = selectedTime === '17:00' ? 5 : 4;
+                ALL_CATS.slice(0, count).forEach(cat => {
+                    respondedCats.push({
+                        name: cat.name,
+                        role: 'патрульный',
+                        canBeLeader: true,
+                        slots: selectedTime === '17:00' ? generateFreeSlots() : null
+                    });
+                });
+                
+                skipButton.classList.remove('visible');
+                distributionReady = true;
+                showDistributionPanel();
+            }
+
+            function checkRouteChoice(routeType) {
+                const total = respondedCats.length + 1;
+                const is1700 = selectedTime === '17:00';
+                
+                if (total <= 2) {
+                    if (routeType === 'split') {
+                        showHintDialog('Котиков не хватает! Стоит пойти по общему маршруту.');
+                        return false;
+                    }
+                }
+                
+                if (total === 3) {
+                    if (routeType === 'general') {
+                        showHintDialog('Кажется, можно распределить котиков на два маршрута.');
+                        return false;
+                    }
+                }
+                
+                if (total >= 4) {
+                    if (routeType === 'general') {
+                        if (is1700) {
+                            showHintDialog('В 17:00 при 4 и более участниках патруль делится на нижнюю и верхнюю ветки.');
+                        } else {
+                            showHintDialog('При 4 и более участниках патруль делится на две части.');
+                        }
+                        return false;
+                    }
+                }
+                
+                if (is1700 && routeType === 'split') {
+                    if (total < 4) {
+                        showHintDialog('В 17:00 для разделения нужно минимум 4 котика.');
+                        return false;
+                    }
+                }
+                
+                return true;
+            }
+
+            sendBtn.addEventListener('click', () => {
+                if (!gameActive || sendBtn.disabled) return;
+                const msg = chatInput.value.trim();
+                if (!msg) return;
+                addChatMessage(msg, PUPIL_NAME);
+                setInputState('Жди...', false);
+                if (!initialDialogDone) return;
+                
+                const instructMessages = INSTRUCT_MESSAGES[selectedTime] || [];
+                
+                if (instructTriggered && instructSentCount < instructMessages.length && !distributionReady) {
+                    instructSentCount++;
+                    if (instructSentCount < instructMessages.length) {
+                        setInputState('Отправь следующее сообщение', true, instructMessages[instructSentCount]);
+                    } else {
+                        instructSentCount = 0;
+                        distributionReady = true;
+                        skipButton.classList.add('visible');
+                        showDistributionPanel();
+                    }
+                }
+                else if (finalMessages.length > 0 && finalMsgIndex < finalMessages.length) {
+                    finalMsgIndex++;
+                    if (finalMsgIndex < finalMessages.length) {
+                        setInputState('Отправь следующее сообщение', true, finalMessages[finalMsgIndex]);
+                    } else {
+                        startDialog([
+                            { text: 'Молодец! Теперь иди, веди патруль. Следуй маршруту из блога Охраны границ. Сейчас тебе нужно сообщить о выходе на первую локацию маршрута', isItalic: false },
+                            { text: 'Также не забывай, что во время патруля к тебе могут присоединиться котики. Смотри, на какой локации маршрута вы находитесь, согласно блогу – от этого зависит, сможешь ли ты принять его.', isItalic: false },
+                            { text: 'Волчий Вой смотрел, как вы уверенно киваете и бежите в патруль.', isItalic: true }
+                        ]);
+                    }
+                }
+                else if (initialDialogDone && !instructTriggered && !distributionReady) {
+                    startTimer();
+                    generateRandomCatResponses();
+                }
+            });
+
+            document.addEventListener('click', function(e) {
+                if (e.target.id === 'addGeneralBtn') {
+                    if (!checkRouteChoice('general')) return;
+                    routesData = [{ route: 'Общий маршрут', leader: '', members: [] }];
+                    renderDistributionPanel();
+                }
+                if (e.target.id === 'addSplitBtn') {
+                    if (!checkRouteChoice('split')) return;
+                    routesData = [
+                        { route: 'Нижняя ветка', leader: '', members: [] },
+                        { route: 'Верхняя ветка', leader: '', members: [] }
+                    ];
+                    renderDistributionPanel();
+                }
+            });
+
+            document.getElementById('submitDistribution').addEventListener('click', () => {
+                if (validateDistribution()) {
+                    onDistributionSuccess();
+                }
+            });
+
+            tryAgainBtn.addEventListener('click', () => {
+                location.reload();
+            });
+
+            skipButton.addEventListener('click', () => {
+                playClickSound();
+                skipToDistribution();
+            });
+
+            document.addEventListener('click', function(e) {
+                if (dialogPanel.classList.contains('active') && dialogActive) {
+                    if (isPrinting) {
+                        if (printTimer) clearTimeout(printTimer);
+                        isPrinting = false;
+                        printTimer = null;
+                        if (meetingDialogTexts.length > 0 && meetingDialogIndex < meetingDialogTexts.length) {
+                            dialogText.innerHTML = meetingDialogTexts[meetingDialogIndex].isItalic ? 
+                                '<i>' + meetingDialogTexts[meetingDialogIndex].text + '</i>' : 
+                                meetingDialogTexts[meetingDialogIndex].text;
+                        }
+                    } else {
+                        if (meetingDialogTexts.length > 0 && meetingDialogIndex < meetingDialogTexts.length - 1) {
+                            meetingDialogIndex++;
+                            printDialog(meetingDialogTexts[meetingDialogIndex].text, meetingDialogTexts[meetingDialogIndex].isItalic, () => {});
+                        } 
+                        else if (meetingDialogTexts.length > 0 && meetingDialogIndex === meetingDialogTexts.length - 1) {
+                            dialogPanel.classList.remove('active');
+                            dialogActive = false;
+                            
+                            if (!initialDialogDone && meetingDialogTexts.length === 3 && meetingDialogTexts[0].text.includes('Волчий Вой сел')) {
+                                initialDialogDone = true;
+                                let phrases = ['Лапки в патруль?', 'Желающие в патруль?'];
+                                if (selectedTime === '17:00') {
+                                    phrases = ['Лапки в патруль? Указывайте места.', 'Желающие в патруль? Указывайте места.'];
+                                }
+                                const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)];
+                                setInputState('Нажми ОК для отправки', true, randomPhrase);
+                            } 
+                            else if (instructTriggered && meetingDialogTexts.length >= 2 && meetingDialogTexts[0].text.includes('Не забудь кинуть инструктаж')) {
+                                setInputState('Отправь инструктаж', true, (INSTRUCT_MESSAGES[selectedTime] || [])[0] || '');
+                                skipButton.classList.add('visible');
+                            }
+                            else if (meetingDialogTexts.length === 3 && meetingDialogTexts[2].text.includes('Волчий Вой смотрел')) {
+                                showSuccessOverlay();
+                            }
+                            
+                            meetingDialogTexts = [];
+                            meetingDialogIndex = 0;
+                        }
+                    }
+                }
+            });
+
+            document.querySelectorAll('.time-option').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    selectedTime = this.dataset.time;
+                    timeSelectionPanel.classList.remove('visible');
+                    startInitialDialogs();
+                });
+            });
+
+            renderGrid();
+            timeSelectionPanel.classList.add('visible');
+        })();
+
+        function showNotification(message) {
+            const toast = document.getElementById('notificationToast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

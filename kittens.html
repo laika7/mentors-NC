@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Котёнок на территории</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background-color: #2b323b;
+            position: relative;
+            overflow-x: auto;
+            overflow-y: auto;
+            font-family: 'Bookman Old Style', 'Times New Roman', serif;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            overflow-x: auto;
+            overflow-y: auto;
+            z-index: 1;
+        }
+
+        .location-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            filter: blur(3px) brightness(0.7);
+            z-index: 1;
+        }
+
+        .game-field-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(43, 50, 59, 0.3);
+            z-index: 2;
+        }
+
+        .game-field-wrapper {
+            position: relative;
+            z-index: 3;
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .game-field {
+            background: rgba(0, 0, 0, 0.6);
+            border: 4px solid #707580;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .location-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .location-name {
+            color: #d3dce8;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 2rem;
+            text-align: center;
+            text-shadow: 2px 2px 0 #2b323b;
+        }
+
+        .field-table {
+            border-collapse: collapse;
+            margin: 0 auto;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .field-table td {
+            width: 100px;
+            height: 150px;
+            padding: 0;
+            margin: 0;
+            border: none;
+            position: relative;
+            vertical-align: top;
+        }
+
+        .cage_items {
+            width: 100px;
+            height: 150px;
+            position: relative;
+        }
+
+        .move_parent {
+            display: block;
+            position: relative;
+            width: 100px;
+            height: 150px;
+            z-index: 10;
+        }
+
+        .move_name {
+            display: block;
+            position: absolute;
+            font-size: 11px;
+            bottom: 43px;
+            left: 4px;
+            width: 92px;
+            text-align: center;
+            background-color: RGBA(255, 255, 255, 0.5);
+            border-radius: 10px;
+            padding: 0 3px 1px 3px;
+            margin: 0;
+            word-break: break-word;
+            box-sizing: border-box;
+            color: #2b323b;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .cat-container {
+            width: 100px;
+            height: 150px;
+            position: relative;
+            z-index: 15;
+        }
+
+        .cat-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: contain;
+            background-repeat: no-repeat;
+            pointer-events: none;
+        }
+
+        .copyright {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            color: rgba(211, 220, 232, 0.2);
+            font-family: 'Bookman Old Style', serif;
+            font-size: 0.65rem;
+            letter-spacing: 0.5px;
+            z-index: 100;
+            pointer-events: none;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .settings-button {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            width: 36px;
+            height: 36px;
+            background: #2b323b;
+            color: #d3dce8;
+            border: 1.5px solid #707580;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            opacity: 0.7;
+            z-index: 101;
+        }
+
+        .settings-button:hover {
+            background: #707580;
+            color: #2b323b;
+            border-color: #d3dce8;
+            opacity: 1;
+        }
+
+        .settings-panel {
+            position: fixed;
+            top: 60px;
+            right: 15px;
+            width: 280px;
+            background: #2b323b;
+            border: 2px solid #707580;
+            border-radius: 8px;
+            padding: 20px;
+            z-index: 102;
+            display: none;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+
+        .settings-panel.visible {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .setting-item {
+            margin-bottom: 20px;
+        }
+
+        .setting-item label {
+            display: block;
+            color: #d3dce8;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .setting-item input[type="range"] {
+            width: 100%;
+            height: 4px;
+            background: #707580;
+            border-radius: 2px;
+            -webkit-appearance: none;
+        }
+
+        .setting-item input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #d3dce8;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid #707580;
+        }
+
+        .track-select {
+            width: 100%;
+            padding: 8px;
+            background: #1e252b;
+            color: #d3dce8;
+            border: 2px solid #707580;
+            border-radius: 4px;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .track-select option {
+            background: #2b323b;
+            color: #d3dce8;
+        }
+
+        .current-track {
+            color: #a7b3c3;
+            font-size: 0.8rem;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        .dialog-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: #2b323b;
+            border-top: 4px solid #707580;
+            padding: 20px 40px 20px 120px;
+            color: #d3dce8;
+            font-size: 1.2rem;
+            z-index: 1000;
+            transform: translateY(100%);
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 -10px 20px rgba(0,0,0,0.5);
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .dialog-panel.active {
+            transform: translateY(0);
+        }
+
+        .dialog-panel::before {
+            content: '';
+            position: absolute;
+            left: 40px;
+            top: 20px;
+            bottom: 20px;
+            width: 4px;
+            background: linear-gradient(to bottom, #d3dce8, #707580);
+            border-radius: 2px;
+        }
+
+        .speaker-name {
+            font-family: Impact, 'Arial Black', sans-serif;
+            color: #cad0de;
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: opacity 0.5s ease 0.3s, transform 0.5s ease 0.3s;
+        }
+
+        .dialog-panel.active .speaker-name {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .dialog-text {
+            line-height: 1.6;
+            min-height: 60px;
+        }
+
+        .dialog-text i {
+            color: #a7b3c3;
+        }
+
+        .dialog-hint {
+            align-self: flex-end;
+            color: #707580;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            animation: pulse 1.5s infinite;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .dialog-panel.active .dialog-hint {
+            opacity: 1;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .message-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #d3dce8;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 3rem;
+            text-shadow: 4px 4px 0 #2b323b, 8px 8px 0 rgba(0,0,0,0.5);
+            letter-spacing: 4px;
+            text-align: center;
+            z-index: 1001;
+            background: rgba(43, 50, 59, 0.8);
+            padding: 40px 80px;
+            border: 4px solid #707580;
+            border-radius: 8px;
+            display: none;
+            flex-direction: column;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .message-overlay.visible {
+            display: flex;
+        }
+
+        .try-again-button {
+            background: #2b323b;
+            color: #d3dce8;
+            border: 4px solid #cad0de;
+            padding: 15px 40px;
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 0 #000000;
+            letter-spacing: 2px;
+        }
+
+        .try-again-button:hover {
+            background: #707580;
+            transform: translateY(-4px);
+            box-shadow: 0 12px 0 #000000;
+        }
+
+        .back-button {
+            position: fixed;
+            top: 70px;
+            right: 15px;
+            width: 36px;
+            height: 36px;
+            background: #2b323b;
+            color: #d3dce8;
+            border: 1.5px solid #707580;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            opacity: 0.7;
+            z-index: 101;
+            text-decoration: none;
+        }
+
+        .back-button:hover {
+            background: #707580;
+            color: #2b323b;
+            border-color: #d3dce8;
+            opacity: 1;
+        }
+
+        .choice-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(43, 50, 59, 0.95);
+            border: 2px solid #707580;
+            border-radius: 12px;
+            padding: 25px;
+            z-index: 200;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+            min-width: 320px;
+            max-width: 500px;
+            text-align: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .choice-panel.visible {
+            display: block;
+            opacity: 1;
+        }
+
+        .choice-title {
+            color: #d3dce8;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0 #2b323b;
+            border-bottom: 1px solid #707580;
+            padding-bottom: 10px;
+        }
+
+        .choice-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .choice-btn {
+            background: rgba(43, 50, 59, 0.9);
+            color: #d3dce8;
+            border: 2px solid #707580;
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+        }
+
+        .choice-btn:hover {
+            background: #707580;
+            color: #2b323b;
+            border-color: #d3dce8;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .choice-feedback {
+            color: #a7b3c3;
+            font-size: 0.9rem;
+            padding: 12px 0 0 0;
+            text-align: center;
+            min-height: 20px;
+            font-style: italic;
+            border-top: 1px solid rgba(112, 117, 128, 0.5);
+            margin-top: 5px;
+        }
+
+        .selection-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #2b323b;
+            border: 4px solid #707580;
+            border-radius: 8px;
+            padding: 30px;
+            z-index: 300;
+            color: #d3dce8;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.8);
+            min-width: 400px;
+            max-width: 90vw;
+            text-align: center;
+            display: none;
+        }
+
+        .selection-panel.visible {
+            display: block;
+        }
+
+        .selection-panel h3 {
+            font-family: Impact, 'Arial Black', sans-serif;
+            font-size: 1.6rem;
+            margin-bottom: 25px;
+            color: #d3dce8;
+            letter-spacing: 1px;
+        }
+
+        .selection-option {
+            display: block;
+            width: 100%;
+            background: #1e252b;
+            color: #d3dce8;
+            border: 3px solid #707580;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin-bottom: 12px;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .selection-option:hover {
+            background: #707580;
+            color: #2b323b;
+            border-color: #d3dce8;
+        }
+
+        .notification-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(43, 50, 59, 0.95);
+            border: 1px solid #6a6a6a;
+            border-radius: 8px;
+            padding: 12px 24px;
+            color: #d3dce8;
+            font-family: 'Bookman Old Style', serif;
+            font-size: 1rem;
+            text-align: center;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            pointer-events: none;
+            backdrop-filter: blur(4px);
+        }
+
+        .notification-toast.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .game-field-wrapper {
+                justify-content: flex-start;
+            }
+            
+            .field-table td {
+                width: 80px;
+                height: 120px;
+            }
+            
+            .message-overlay {
+                font-size: 2rem;
+                padding: 30px 40px;
+            }
+            
+            .choice-panel {
+                min-width: 280px;
+                padding: 15px;
+            }
+            
+            .choice-title {
+                font-size: 1.3rem;
+                margin-bottom: 12px;
+            }
+            
+            .choice-btn {
+                padding: 10px 16px;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <div class="location-bg" id="locationBg"></div>
+        <div class="game-field-overlay"></div>
+        <div class="game-field-wrapper">
+            <div class="game-field">
+                <div class="location-header">
+                    <div class="location-name" id="locationName">Крутой подъём</div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="field-table" id="fieldTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="copyright">ⓒ Волчий Вой</div>
+    
+    <button class="settings-button" id="settingsButton">⚙</button>
+    <a href="simulators.html" class="back-button">←</a>
+    
+    <div class="settings-panel" id="settingsPanel">
+        <div class="setting-item">
+            <label>Фоновая музыка</label>
+            <input type="range" id="musicVolume" min="0" max="1" step="0.01" value="1">
+        </div>
+        <div class="setting-item">
+            <label>Звук печатания</label>
+            <input type="range" id="typingVolume" min="0" max="1" step="0.01" value="1">
+        </div>
+        <div class="setting-item">
+            <label>Сменить музыку</label>
+            <select class="track-select" id="trackSelect">
+                <option value="0">Музыка 1</option>
+                <option value="1">Музыка 2</option>
+                <option value="2">Музыка 3</option>
+                <option value="3">Музыка 4</option>
+                <option value="4">Музыка 5</option>
+                <option value="5">Музыка 6</option>
+                <option value="6">Музыка 7</option>
+            </select>
+            <div class="current-track" id="currentTrackDisplay">Сейчас играет: Музыка 1</div>
+        </div>
+    </div>
+    
+    <div class="dialog-panel" id="dialogPanel">
+        <div class="speaker-name" id="speakerName">Вы</div>
+        <div class="dialog-text" id="dialogText"></div>
+        <div class="dialog-hint" id="dialogHint">▼</div>
+    </div>
+    
+    <div class="message-overlay" id="messageOverlay">
+        <div id="messageText"></div>
+        <button class="try-again-button" id="tryAgainBtn">ПОПРОБОВАТЬ СНОВА</button>
+    </div>
+    
+    <div class="choice-panel" id="choicePanel">
+        <div class="choice-title" id="choiceTitle"></div>
+        <div class="choice-buttons" id="choiceButtons"></div>
+        <div class="choice-feedback" id="choiceFeedback"></div>
+    </div>
+
+    <div class="selection-panel" id="selectionPanel1">
+        <h3>Кем будет котёнок?</h3>
+        <button class="selection-option" data-type="north">Северным</button>
+        <button class="selection-option" data-type="foreign">Иноплеменным</button>
+    </div>
+
+    <div class="selection-panel" id="selectionPanel2">
+        <h3>Возраст</h3>
+        <button class="selection-option" data-age="young">Маленький котёнок</button>
+        <button class="selection-option" data-age="older">Старший котёнок</button>
+    </div>
+
+    <div class="notification-toast" id="notificationToast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+    <script>
+        (function() {
+            let soundEnabled = localStorage.getItem('northSoundEnabled') !== 'false';
+            let typingSoundEnabled = localStorage.getItem('northTypingSoundEnabled') !== 'false';
+            
+            const savedTrackIndex = localStorage.getItem('northTrackIndex');
+            let currentTrackIndex = savedTrackIndex ? parseInt(savedTrackIndex) : 0;
+            const savedTrackTime = localStorage.getItem('northTrackTime');
+            const savedTrackTimeNum = savedTrackTime ? parseFloat(savedTrackTime) : 0;
+        
+            const tracks = ['assets/music1.mp3', 'assets/music2.mp3', 'assets/music3.mp3', 'assets/music4.mp3', 'assets/music5.mp3', 'assets/music6.mp3', 'assets/music7.mp3'];
+            const trackNames = ['Музыка 1', 'Музыка 2', 'Музыка 3', 'Музыка 4', 'Музыка 5', 'Музыка 6', 'Музыка 7'];
+        
+            const backgroundMusic = new Audio();
+            backgroundMusic.src = tracks[currentTrackIndex];
+            const typingSound = new Audio();
+            typingSound.src = 'assets/typing.mp3';
+            typingSound.volume = localStorage.getItem('northTypingVolume') ? parseFloat(localStorage.getItem('northTypingVolume')) : 1;
+            const clickSound = new Audio();
+            clickSound.src = 'assets/click.mp3';
+            clickSound.volume = localStorage.getItem('northClickVolume') ? parseFloat(localStorage.getItem('northClickVolume')) : 0.5;
+            backgroundMusic.loop = false;
+        
+            const settingsButton = document.getElementById('settingsButton');
+            const settingsPanel = document.getElementById('settingsPanel');
+            const musicVolumeSlider = document.getElementById('musicVolume');
+            const typingVolumeSlider = document.getElementById('typingVolume');
+            const trackSelect = document.getElementById('trackSelect');
+            const currentTrackDisplay = document.getElementById('currentTrackDisplay');
+        
+            function playClickSound() {
+                if (soundEnabled) {
+                    clickSound.currentTime = 0;
+                    clickSound.play().catch(e => console.log('Звук клика не может быть воспроизведен:', e));
+                }
+            }
+        
+            settingsButton.addEventListener('click', (e) => {
+                e.stopPropagation();
+                playClickSound();
+                settingsPanel.classList.toggle('visible');
+            });
+        
+            document.addEventListener('click', (e) => {
+                if (!settingsPanel.contains(e.target) && !settingsButton.contains(e.target)) {
+                    settingsPanel.classList.remove('visible');
+                }
+            });
+        
+            musicVolumeSlider.addEventListener('input', (e) => {
+                backgroundMusic.volume = e.target.value;
+                localStorage.setItem('northMusicVolume', e.target.value);
+            });
+        
+            typingVolumeSlider.addEventListener('input', (e) => {
+                typingSound.volume = e.target.value;
+                localStorage.setItem('northTypingVolume', e.target.value);
+            });
+        
+            trackSelect.addEventListener('change', (e) => {
+                const wasPlaying = soundEnabled && !backgroundMusic.paused;
+                if (wasPlaying) backgroundMusic.pause();
+                currentTrackIndex = parseInt(e.target.value);
+                backgroundMusic.src = tracks[currentTrackIndex];
+                currentTrackDisplay.textContent = `Сейчас: ${trackNames[currentTrackIndex]}`;
+                if (wasPlaying) backgroundMusic.play().catch(e => console.log('Аудио не может быть воспроизведено:', e));
+                localStorage.setItem('northTrackIndex', currentTrackIndex);
+            });
+        
+            musicVolumeSlider.value = localStorage.getItem('northMusicVolume') || 1;
+            typingVolumeSlider.value = localStorage.getItem('northTypingVolume') || 1;
+            backgroundMusic.volume = musicVolumeSlider.value;
+            typingSound.volume = typingVolumeSlider.value;
+            trackSelect.value = currentTrackIndex;
+            currentTrackDisplay.textContent = `Сейчас: ${trackNames[currentTrackIndex]}`;
+        
+            function playCurrentTrack() {
+                if (savedTrackTimeNum > 0 && savedTrackTimeNum < backgroundMusic.duration) {
+                    backgroundMusic.currentTime = savedTrackTimeNum;
+                }
+                backgroundMusic.play().catch(e => console.log('Аудио не может быть воспроизведено:', e));
+            }
+        
+            function saveTrackState() {
+                localStorage.setItem('northTrackIndex', currentTrackIndex);
+                localStorage.setItem('northTrackTime', backgroundMusic.currentTime);
+            }
+        
+            function updateSoundUI() {
+                if (soundEnabled) {
+                    playCurrentTrack();
+                } else {
+                    backgroundMusic.pause();
+                    saveTrackState();
+                }
+                localStorage.setItem('northSoundEnabled', soundEnabled);
+            }
+        
+            backgroundMusic.addEventListener('ended', () => {
+                saveTrackState();
+                currentTrackIndex = (currentTrackIndex + 1) % tracks.length;
+                backgroundMusic.src = tracks[currentTrackIndex];
+                trackSelect.value = currentTrackIndex;
+                currentTrackDisplay.textContent = `Сейчас: ${trackNames[currentTrackIndex]}`;
+                if (soundEnabled) backgroundMusic.play().catch(e => console.log('Аудио не может быть воспроизведено:', e));
+                saveTrackState();
+            });
+        
+            window.addEventListener('beforeunload', () => saveTrackState());
+            window.addEventListener('load', () => {
+                if (savedTrackTimeNum > 0 && savedTrackTimeNum < backgroundMusic.duration) {
+                    backgroundMusic.currentTime = savedTrackTimeNum;
+                }
+                updateSoundUI();
+            });
+            updateSoundUI();
+
+            const PUPIL_NAME = localStorage.getItem('northUserName') || 'Вы';
+
+            const LOCATION_IMAGES = {
+                'Крутой подъём': 'https://pic.maxiol.com/images2/1773171219.784318299.89006.jpg',
+                'Перевал': 'https://pic.maxiol.com/images2/1773163035.784318299.89000.jpg',
+                'Ледопад': 'https://pic.maxiol.com/images2/1773172608.784318299.89012.jpg'
+            };
+
+            const LOCATION_TRANSITIONS = {
+                'Крутой подъём': [
+                    { row: 0, col: 1, name: 'Лавинный конус' },
+                    { row: 2, col: 9, name: 'Переправа' },
+                    { row: 4, col: 9, name: 'Гиблый омут' },
+                    { row: 5, col: 4, name: 'Перевал' },
+                    { row: 0, col: 7, name: 'Хребет' }
+                ],
+                'Перевал': [
+                    { row: 0, col: 4, name: 'Крутой подъём' },
+                    { row: 5, col: 0, name: 'Ельник' },
+                    { row: 3, col: 7, name: 'Склад под снегом' },
+                    { row: 2, col: 0, name: 'Прочная ниша' },
+                    { row: 5, col: 4, name: 'Величавый склон' },
+                    { row: 5, col: 8, name: 'Грязное место' }
+                ],
+                'Ледопад': [
+                    { row: 4, col: 1, name: 'Горбатая гора' },
+                    { row: 5, col: 4, name: 'Морозный яр' },
+                    { row: 1, col: 0, name: 'Горы' }
+                ]
+            };
+
+            const PLAYER_IMAGE = 'https://e.radikal.host/2026/11/30/imageb73d06121e21e540.png';
+            const YOUNG_KITTEN_IMAGE = 'https://e.radikal.host/2026/12/19/image670844d1a0c4f281.png';
+            const OLDER_KITTEN_IMAGE = 'https://e.radikal.host/2026/12/19/image19ebfa0252d52794.png';
+            const HELPER_IMAGE = 'https://e.radikal.host/2026/12/19/image56833dad212eb19c.png';
+
+            let playerType = null;
+            let playerAge = null;
+            let kittenAge = 0;
+            let currentLocation = 'Крутой подъём';
+            let playerRow = 4;
+            let playerCol = 5;
+            let kittenRow = -1;
+            let kittenCol = -1;
+            let kittenVisible = false;
+            let helperRow = -1;
+            let helperCol = -1;
+            let helperVisible = false;
+            let dialogActive = false;
+            let isPrinting = false;
+            let printTimer = null;
+            let meetingDialogTexts = [];
+            let meetingDialogIndex = 0;
+            let waitingForChoice = false;
+
+            const fieldTable = document.getElementById('fieldTable');
+            const locationBg = document.getElementById('locationBg');
+            const locationName = document.getElementById('locationName');
+            const dialogPanel = document.getElementById('dialogPanel');
+            const dialogText = document.getElementById('dialogText');
+            const dialogHint = document.getElementById('dialogHint');
+            const messageOverlay = document.getElementById('messageOverlay');
+            const messageText = document.getElementById('messageText');
+            const tryAgainBtn = document.getElementById('tryAgainBtn');
+            const choicePanel = document.getElementById('choicePanel');
+            const choiceTitle = document.getElementById('choiceTitle');
+            const choiceButtons = document.getElementById('choiceButtons');
+            const choiceFeedback = document.getElementById('choiceFeedback');
+            const selectionPanel1 = document.getElementById('selectionPanel1');
+            const selectionPanel2 = document.getElementById('selectionPanel2');
+            const notificationToast = document.getElementById('notificationToast');
+
+            function showNotification(message) {
+                notificationToast.textContent = message;
+                notificationToast.classList.add('show');
+                setTimeout(() => {
+                    notificationToast.classList.remove('show');
+                }, 3000);
+            }
+
+            function setLocation(name) {
+                currentLocation = name;
+                locationName.textContent = name;
+                const bg = LOCATION_IMAGES[name] || '';
+                locationBg.style.backgroundImage = `url('${bg}')`;
+                fieldTable.style.backgroundImage = `url('${bg}')`;
+            }
+
+            function renderGrid() {
+                let html = '';
+                const rows = 6;
+                const cols = 10;
+                const transitions = LOCATION_TRANSITIONS[currentLocation] || [];
+                
+                for (let row = 0; row < rows; row++) {
+                    html += '<tr>';
+                    for (let col = 0; col < cols; col++) {
+                        html += '<td><div class="cage_items">';
+                        
+                        if (row === playerRow && col === playerCol) {
+                            html += `<div class="cat-container">
+                                <div class="cat-layer" style="background-image: url('${PLAYER_IMAGE}');"></div>
+                            </div>`;
+                        }
+                        if (kittenVisible && row === kittenRow && col === kittenCol) {
+                            const img = playerAge === 'young' ? YOUNG_KITTEN_IMAGE : OLDER_KITTEN_IMAGE;
+                            const sizeStyle = playerAge === 'young' ? 'background-size: 45%;' : '';
+                            html += `<div class="cat-container" style="z-index: 20;">
+                                <div class="cat-layer" style="background-image: url('${img}'); ${sizeStyle}"></div>
+                            </div>`;
+                        }
+                        if (helperVisible && row === helperRow && col === helperCol) {
+                            html += `<div class="cat-container" style="z-index: 25;">
+                                <div class="cat-layer" style="background-image: url('${HELPER_IMAGE}');"></div>
+                            </div>`;
+                        }
+                        
+                        const transition = transitions.find(t => t.row === row && t.col === col);
+                        if (transition) {
+                            html += `<span class="move_parent"><span class="move_name">${transition.name}</span></span>`;
+                        }
+                        
+                        html += '</div></td>';
+                    }
+                    html += '</tr>';
+                }
+                
+                fieldTable.innerHTML = html;
+            }
+
+            function printDialog(text, isItalic, callback) {
+                if (printTimer) clearTimeout(printTimer);
+                let index = 0;
+                dialogText.innerHTML = '';
+                isPrinting = true;
+                dialogActive = true;
+                dialogPanel.classList.add('active');
+                
+                function type() {
+                    if (index < text.length) {
+                        if (isItalic) {
+                            dialogText.innerHTML = '<i>' + text.substring(0, index + 1) + '</i>';
+                        } else {
+                            dialogText.innerHTML = text.substring(0, index + 1);
+                        }
+                        index++;
+                        if (typingSoundEnabled && typingSound.volume > 0) {
+                            typingSound.currentTime = 0;
+                            typingSound.play().catch(e => {});
+                        }
+                        printTimer = setTimeout(type, 30);
+                    } else {
+                        isPrinting = false;
+                        printTimer = null;
+                        if (callback) callback();
+                    }
+                }
+                type();
+            }
+
+            function startDialog(dialogList) {
+                meetingDialogTexts = dialogList;
+                meetingDialogIndex = 0;
+                printDialog(meetingDialogTexts[0].text, meetingDialogTexts[0].isItalic, () => {});
+            }
+
+            function showChoice(title, options, correctValue, feedback, onCorrect) {
+                choiceTitle.textContent = title;
+                choiceFeedback.textContent = '';
+                choiceButtons.innerHTML = '';
+                waitingForChoice = true;
+
+                options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'choice-btn';
+                    btn.textContent = opt.label;
+                    btn.addEventListener('click', () => {
+                        playClickSound();
+                        choicePanel.classList.remove('visible');
+                        waitingForChoice = false;
+                        if (opt.value === correctValue) {
+                            startDialog([
+                                { text: feedback[opt.value] || '', isItalic: false }
+                            ]);
+                            setTimeout(() => {
+                                if (onCorrect) onCorrect();
+                            }, 1500);
+                        } else {
+                            startDialog([
+                                { text: feedback[opt.value] || 'Не совсем...', isItalic: false }
+                            ]);
+                            setTimeout(() => {
+                                showChoice(title, options, correctValue, feedback, onCorrect);
+                            }, 1500);
+                        }
+                    });
+                    choiceButtons.appendChild(btn);
+                });
+
+                choicePanel.classList.add('visible');
+            }
+
+            function resetGame() {
+                playerType = null;
+                playerAge = null;
+                kittenAge = 0;
+                currentLocation = 'Крутой подъём';
+                playerRow = 4;
+                playerCol = 5;
+                kittenRow = -1;
+                kittenCol = -1;
+                kittenVisible = false;
+                helperRow = -1;
+                helperCol = -1;
+                helperVisible = false;
+                dialogActive = false;
+                isPrinting = false;
+                waitingForChoice = false;
+                choicePanel.classList.remove('visible');
+                messageOverlay.classList.remove('visible');
+                dialogPanel.classList.remove('active');
+                selectionPanel1.classList.add('visible');
+                selectionPanel2.classList.remove('visible');
+                setLocation('Крутой подъём');
+                renderGrid();
+            }
+
+            function startGame() {
+                selectionPanel1.classList.add('visible');
+                selectionPanel2.classList.remove('visible');
+                setLocation('Крутой подъём');
+                renderGrid();
+            }
+
+            document.querySelectorAll('#selectionPanel1 .selection-option').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    playClickSound();
+                    playerType = btn.dataset.type;
+                    selectionPanel1.classList.remove('visible');
+                    selectionPanel2.classList.add('visible');
+                });
+            });
+
+            document.querySelectorAll('#selectionPanel2 .selection-option').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    playClickSound();
+                    playerAge = btn.dataset.age;
+                    selectionPanel2.classList.remove('visible');
+                    beginScenario();
+                });
+            });
+
+            function beginScenario() {
+                if (playerType === 'north') {
+                    setLocation('Крутой подъём');
+                } else {
+                    setLocation('Ледопад');
+                }
+                playerRow = 4;
+                playerCol = 5;
+                kittenVisible = false;
+                helperVisible = false;
+                renderGrid();
+
+                setTimeout(() => {
+                    if (playerAge === 'young') {
+                        kittenAge = Math.floor(Math.random() * 4);
+                    } else {
+                        kittenAge = Math.floor(Math.random() * 111) + 50;
+                    }
+                    kittenRow = 0;
+                    kittenCol = 0;
+                    kittenVisible = true;
+                    renderGrid();
+                    startFirstDialog();
+                }, 3000);
+            }
+
+            function startFirstDialog() {
+                let text1, text2, text3;
+
+                if (playerType === 'north') {
+                    if (playerAge === 'young') {
+                        text1 = 'Ты спокойно сидишь на Крутом подъёме, как вдруг на локации появляется котёнок. Ты знаешь, что согласно правилам котята не могут выходить на внелагерную территорию.';
+                        text2 = `Сколько лун котёнку? Кажется, всего ${kittenAge}...`;
+                        text3 = 'Котёнок, в свою очередь, беззаботно осматривается по сторонам. Он ещё совсем не осведомлён о том, как опасно может быть за пределами лагеря.';
+                    } else {
+                        text1 = 'Ты спокойно сидишь на Крутом подъёме, как вдруг появляется котёнок. Но ему ведь нельзя выходить на внелагерную территорию.';
+                        text2 = `Сколько лун котёнку? Кажется, ${kittenAge}... Он явно старше тебя!`;
+                        text3 = 'Котёнок тем временем беззаботно осматривается, не понимая, насколько опасно может быть снаружи.';
+                    }
+                } else {
+                    if (playerAge === 'young') {
+                        text1 = 'Ты спокойно сидишь на Ледопаде, как вдруг появляется котёнок. Судя по запаху, он принадлежит другому племени. Но как ему удалось дойти до территорий Северного клана? ';
+                        text2 = `Сколько лун котёнку? Кажется, всего ${kittenAge}...`;
+                        text3 = 'Котёнок тем временем осматривается. Глаза его горят, он на незнакомой территории, всё так интересно!';
+                    } else {
+                        text1 = 'Ты спокойно сидишь на Ледопаде, как вдруг появляется котёнок. Судя по запаху, он принадлежит другому племени. Но как ему удалось дойти до территорий Северного клана? ';
+                        text2 = `Сколько лун котёнку? Кажется, ${kittenAge}... Он явно старше тебя!`;
+                        text3 = 'Котёнок тем временем осматривается. Глаза его горят, он на незнакомой территории, всё так интересно!';
+                    }
+                }
+
+                startDialog([
+                    { text: text1, isItalic: true },
+                    { text: text2, isItalic: false },
+                    { text: text3, isItalic: true },
+                    { text: 'Что же стоит сделать?', isItalic: false }
+                ]);
+            }
+
+            function afterFirstDialog() {
+                const options = [
+                    { label: 'Спросить', value: 'ask' },
+                    { label: 'Накричать', value: 'shout' },
+                    { label: 'Попросить уйти в лагерь', value: 'sendAway' },
+                    { label: 'Поднять', value: 'pickUp' },
+                    { label: 'Пригрозить', value: 'threat' }
+                ];
+                const feedback = {
+                    ask: 'Не совсем... Прежде всего нужно обезопасить котёнка, дабы он не сбежал. Что для этого нужно сделать?',
+                    shout: 'Не совсем... Прежде всего нужно обезопасить котёнка, при этом не напугав его. Что для этого нужно сделать?',
+                    sendAway: 'Не совсем... Котёнок может проигнорировать твои просьбы. Что тебе нужно сделать, чтобы избежать такого развития событий?',
+                    pickUp: 'Верно! В первую очередь котёнка надо поднять.' + (playerAge === 'older' ? ' Но он больше тебя.' : ''),
+                    threat: 'Не совсем... Прежде всего нужно обезопасить котёнка, при этом не напугав его. Что для этого нужно сделать?'
+                };
+                showChoice('Что стоит сделать сначала?', options, 'pickUp', feedback, () => {
+                    if (playerAge === 'young') {
+                        afterPickUpYoung();
+                    } else {
+                        afterPickUpOlder();
+                    }
+                });
+            }
+
+            function afterPickUpYoung() {
+                if (playerType === 'north') {
+                    playerRow = 1;
+                    playerCol = 0;
+                    renderGrid();
+                    setTimeout(() => {
+                        kittenVisible = false;
+                        renderGrid();
+                        setTimeout(() => {
+                            startDialog([
+                                { text: 'Ты поднимаешь котёнка. Тот возмущенно фыркает, принявшись без умолку тараторить, не понимая, почему его увлекательное путешествие было прервано взрослым котом.', isItalic: true },
+                                { text: 'Что же делать дальше?', isItalic: false }
+                            ]);
+                        }, 2000);
+                    }, 2000);
+                } else {
+                    playerRow = 0;
+                    playerCol = 1;
+                    renderGrid();
+                    setTimeout(() => {
+                        kittenVisible = false;
+                        renderGrid();
+                        setTimeout(() => {
+                            startDialog([
+                                { text: 'Ты поднимаешь котёнка. Тот возмущенно фыркает, принявшись без умолку тараторить, не понимая, почему его увлекательное путешествие было прервано взрослым котом.', isItalic: true },
+                                { text: 'Что же делать дальше?', isItalic: false }
+                            ]);
+                        }, 2000);
+                    }, 2000);
+                }
+            }
+
+            function afterPickUpOlder() {
+                if (playerType === 'north') {
+                    startDialog([
+                        { text: `Поскольку котёнок больше тебя в данном случае, немедленно позови соклановцев на помощь старше ${kittenAge} лун и попроси отнести его в лагерь.`, isItalic: true }
+                    ]);
+                    setTimeout(() => {
+                        helperRow = 0;
+                        helperCol = 2;
+                        helperVisible = true;
+                        renderGrid();
+                        setTimeout(() => {
+                            helperRow = 1;
+                            helperCol = 1;
+                            renderGrid();
+                            setTimeout(() => {
+                                kittenVisible = false;
+                                renderGrid();
+                                setTimeout(() => {
+                                    startDialog([
+                                        { text: 'Твой товарищ поднимает котёнка. Тот возмущённо фыркает и начинает тараторить, не понимая, почему препятствовали его путешествию.', isItalic: true },
+                                        { text: 'Что же делать теперь?', isItalic: false }
+                                    ]);
+                                }, 1000);
+                            }, 2000);
+                        }, 2000);
+                    }, 1000);
+                } else {
+                    startDialog([
+                        { text: `Поскольку котёнок больше тебя в данном случае, немедленно позови соклановцев на помощь старше ${kittenAge} лун и попроси отнести в лагерь его племени.`, isItalic: true }
+                    ]);
+                    setTimeout(() => {
+                        helperRow = 0;
+                        helperCol = 1;
+                        helperVisible = true;
+                        renderGrid();
+                        setTimeout(() => {
+                            kittenVisible = false;
+                            renderGrid();
+                            setTimeout(() => {
+                                startDialog([
+                                    { text: 'Твой товарищ поднимает котёнка. Тот возмущённо фыркает и начинает тараторить, не понимая, почему препятствовали его путешествию.', isItalic: true },
+                                    { text: 'Что же делать теперь?', isItalic: false }
+                                ]);
+                            }, 1000);
+                        }, 2000);
+                    }, 1000);
+                }
+            }
+
+            function afterSecondDialog() {
+                if (playerType === 'north') {
+                    const options = [
+                        { label: 'Спросить и отнести в лагерь', value: 'correct' },
+                        { label: 'Пригрозить подстилками', value: 'threat' },
+                        { label: 'Отписать в Чёрный список', value: 'blacklist' },
+                        { label: 'Сообщить Правому альянсу', value: 'alliance' }
+                    ];
+                    const feedback = {
+                        correct: 'Да! Необходимо сразу отнести котёнка в лагерь, попутно спрашивая, почему он вышел на внелагерь.',
+                        threat: 'Не совсем... Стоит сперва наладить контакт с котёнком и отвезти домой. Попробуй ещё раз!',
+                        blacklist: 'Не торопись! Сперва уточни у котёнка, почему он вышел и отвези домой. Попробуй ещё раз!',
+                        alliance: 'Здесь не требуется вмешательство Правого альянса, ты можешь разобраться самостоятельно. Попробуй ещё раз!'
+                    };
+                    showChoice('Что делать теперь?', options, 'correct', feedback, () => {
+                        if (playerAge === 'young') {
+                            setLocation('Перевал');
+                            playerRow = 0;
+                            playerCol = 0;
+                            kittenVisible = false;
+                            helperVisible = false;
+                            renderGrid();
+                            setTimeout(() => {
+                                kittenRow = 0;
+                                kittenCol = 1;
+                                kittenVisible = true;
+                                renderGrid();
+                                setTimeout(() => {
+                                    startDialog([
+                                        { text: 'Ну вот, котёнок дома. Он сказал, что ему было интересно посмотреть, что находится за пределами лагеря.', isItalic: true },
+                                        { text: 'Не забудь объяснить ему, что это запрещено правилами клана и опасно, поскольку снаружи его могут поджидать различные опасности.', isItalic: true },
+                                        { text: 'Если котёнок сказал, что его кто-то вынес из лагеря, то попроси у котёнка скриншот истории. В таком случае отписывать его как нарушителя не нужно. Виновником будет кот, который унёс его за пределы лагеря и оставил без присмотра.', isItalic: true },
+                                        { text: 'Но в данном случае котёнка нужно отписать в Чёрный список, поскольку он самостоятельно вышел за пределы лагеря.', isItalic: true }
+                                    ]);
+                                }, 2000);
+                            }, 2000);
+                        } else {
+                            setLocation('Перевал');
+                            playerRow = 0;
+                            playerCol = 0;
+                            helperRow = 0;
+                            helperCol = 1;
+                            helperVisible = true;
+                            kittenVisible = false;
+                            renderGrid();
+                            setTimeout(() => {
+                                kittenRow = 0;
+                                kittenCol = 2;
+                                kittenVisible = true;
+                                renderGrid();
+                                setTimeout(() => {
+                                    startDialog([
+                                        { text: 'Ну вот, котёнок дома. Он сказал, что ему было интересно посмотреть, что находится за пределами лагеря.', isItalic: true },
+                                        { text: 'Не забудь объяснить ему, что это запрещено правилами клана и опасно, поскольку снаружи его могут поджидать различные опасности.', isItalic: true },
+                                        { text: 'Если котёнок сказал, что его кто-то вынес из лагеря, то попроси у котёнка скриншот истории. В таком случае отписывать его как нарушителя не нужно. Виновником будет кот, который унёс его за пределы лагеря и оставил без присмотра.', isItalic: true },
+                                        { text: 'Но в данном случае котёнка нужно отписать в Чёрный список, поскольку он самостоятельно вышел за пределы лагеря.', isItalic: true }
+                                    ]);
+                                }, 2000);
+                            }, 2000);
+                        }
+                    });
+                } else {
+                    const options = [
+                        { label: 'Спросить и отнести в лагерь его племени, оповестив Правый альянс', value: 'correct' },
+                        { label: 'Пригрозить подстилками', value: 'threat' },
+                        { label: 'Прогнать в боевом режиме', value: 'fight' }
+                    ];
+                    const feedback = {
+                        correct: 'Да! Необходимо сразу отнести котёнка в лагерь, попутно спрашивая, почему он вышел на внелагерь.',
+                        threat: 'Не совсем... Стоит сперва наладить контакт с котёнком и отвезти домой. Попробуй ещё раз!',
+                        fight: 'Не совсем... Это может спровоцировать котёнка на ответную агрессию. Попробуй ещё раз!'
+                    };
+                    showChoice('Что делать теперь?', options, 'correct', feedback, () => {
+                        if (playerAge === 'young') {
+                            kittenVisible = false;
+                            renderGrid();
+                            setTimeout(() => {
+                                startDialog([
+                                    { text: 'После поднятия оповести о ситуации Правый альянс, указав ID котёнка.', isItalic: true },
+                                    { text: 'Возможно, верхушка даст какие-то указания. Но чаще всего остаётся только отнести котёнка в лагерь его племени, объясняя по пути, что пересечение границы, как и выход на внелагерную территорию, запрещены.', isItalic: true },
+                                    { text: 'Если это одиночка, ты можешь оставить его на первой локации гор.', isItalic: true },
+                                    { text: 'Если встретишь по пути соплеменника этого котёнка, ты можешь отдать нарушителя ему.', isItalic: true }
+                                ]);
+                            }, 2000);
+                        } else {
+                            kittenVisible = false;
+                            renderGrid();
+                            setTimeout(() => {
+                                startDialog([
+                                    { text: 'После поднятия оповести о ситуации Правый альянс, указав ID котёнка.', isItalic: true },
+                                    { text: 'Возможно, верхушка даст какие-то указания. Но чаще всего остаётся только отнести котёнка в лагерь его племени, объясняя по пути, что пересечение границы, как и выход на внелагерную территорию, запрещены.', isItalic: true },
+                                    { text: 'Если это одиночка, ты его можно оставить на первой локации гор.', isItalic: true },
+                                    { text: 'Если по пути встретится соплеменник этого котёнка, можно отдать нарушителя ему.', isItalic: true }
+                                ]);
+                            }, 2000);
+                        }
+                    });
+                }
+            }
+
+            function showFinalOverlay(text) {
+                messageText.innerHTML = text;
+                messageOverlay.classList.add('visible');
+            }
+
+            function advanceDialog() {
+                if (!dialogPanel.classList.contains('active') || !dialogActive) return;
+                if (isPrinting) {
+                    if (printTimer) clearTimeout(printTimer);
+                    isPrinting = false;
+                    printTimer = null;
+                    if (meetingDialogTexts.length > 0 && meetingDialogIndex < meetingDialogTexts.length) {
+                        dialogText.innerHTML = meetingDialogTexts[meetingDialogIndex].isItalic ? 
+                            '<i>' + meetingDialogTexts[meetingDialogIndex].text + '</i>' : 
+                            meetingDialogTexts[meetingDialogIndex].text;
+                    }
+                    return;
+                }
+
+                if (meetingDialogIndex < meetingDialogTexts.length - 1) {
+                    meetingDialogIndex++;
+                    printDialog(meetingDialogTexts[meetingDialogIndex].text, meetingDialogTexts[meetingDialogIndex].isItalic, () => {});
+                } else {
+                    dialogPanel.classList.remove('active');
+                    dialogActive = false;
+
+                    if (meetingDialogTexts.length > 0 && meetingDialogTexts[0].text.includes('Ты спокойно сидишь')) {
+                        afterFirstDialog();
+                    }
+                    else if (meetingDialogTexts.length > 0 && meetingDialogTexts[0].text.includes('Ты поднимаешь котёнка')) {
+                        afterSecondDialog();
+                    }
+                    else if (meetingDialogTexts.length > 0 && meetingDialogTexts[0].text.includes('Твой товарищ поднимает котёнка')) {
+                        afterSecondDialog();
+                    }
+                    else if (meetingDialogTexts.length > 0 && meetingDialogTexts[0].text.includes('Ну вот, котёнок дома')) {
+                        showFinalOverlay('Молодец! Котёнок дома и отписан в Чёрный список. Попробуешь ещё раз?');
+                    }
+                    else if (meetingDialogTexts.length > 0 && meetingDialogTexts[0].text.includes('После поднятия оповести')) {
+                        if (playerAge === 'older') {
+                            showFinalOverlay('Молодец! Товарищ выдвинулся в путь, котёнок вскоре будет у себя дома. Попробуешь ещё раз?');
+                        } else {
+                            showFinalOverlay('Молодец! Котёнок вскоре будет у себя дома. Попробуешь ещё раз?');
+                        }
+                    }
+
+                    meetingDialogTexts = [];
+                    meetingDialogIndex = 0;
+                }
+            }
+
+            document.addEventListener('click', () => {
+                if (dialogPanel.classList.contains('active') && dialogActive) {
+                    advanceDialog();
+                }
+            });
+
+            tryAgainBtn.addEventListener('click', () => {
+                resetGame();
+            });
+
+            startGame();
+        })();
+    </script>
+</body>
+</html>
